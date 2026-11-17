@@ -386,7 +386,7 @@ function provider_card(array $p, array $phones, ?array $rating = null): string
     $isNew = (int) $p['priority'] === 1;
     $search = mb_strtolower($p['name'] . ' ' . $p['specialization'] . ' ' . $p['address']);
     $h  = '<article class="pcard" data-search="' . e($search) . '">';
-    $h .= '<div class="pcard-top"><h4>' . e($p['name']) . '</h4>';
+    $h .= '<div class="pcard-top"><h4><a class="pcard-title-link" href="' . e(provider_url($p)) . '">' . e($p['name']) . '</a></h4>';
     if ($isNew) $h .= '<span class="badge badge-new">New</span>';
     $h .= '</div>';
     $h .= '<div class="pcard-rating"><a href="' . e(provider_url($p)) . '">' . rating_summary($rating) . '</a></div>';
@@ -414,7 +414,7 @@ function provider_card(array $p, array $phones, ?array $rating = null): string
         $href = preg_match('~^https?://~i', $w) ? $w : 'https://' . $w;
         $h .= '<a class="pweb" target="_blank" rel="noopener nofollow" href="' . e($href) . '">Visit website &rarr;</a>';
     }
-    $h .= '<a class="btn btn-ghost btn-sm prate-link" href="' . e(provider_url($p)) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z"/></svg>Rate &amp; review</a>';
+    $h .= '<a class="btn btn-ghost btn-sm prate-link" href="' . e(provider_url($p)) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z"/></svg>View details, photos &amp; reviews</a>';
     return $h . '</article>';
 }
 
@@ -423,6 +423,19 @@ function group_phones(array $rows): array
     $out = [];
     foreach ($rows as $r) $out[(int) $r['provider_id']][] = $r;
     return $out;
+}
+
+/* ---------- Provider catalogue (photos) ---------- */
+
+/** Where an individual provider's uploaded catalogue photos live. */
+function provider_upload_dir(int $providerId): string
+{
+    return S7X_ROOT . '/uploads/providers/' . $providerId;
+}
+
+function provider_image_url(int $providerId, string $filename): string
+{
+    return url('/uploads/providers/' . $providerId . '/' . $filename);
 }
 
 /* ---------- Advertisements ---------- */

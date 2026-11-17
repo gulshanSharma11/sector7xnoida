@@ -44,12 +44,35 @@ $show = can_see_contact();
         <?php endif; ?>
       </section>
 
+      <?php if ($provider['description']): ?>
+      <section class="prov-card">
+        <h2>About &amp; services</h2>
+        <p class="prov-desc"><?= e($provider['description']) ?></p>
+      </section>
+      <?php endif; ?>
+
+      <?php if ($images): ?>
+      <section class="prov-card">
+        <h2>Photos <small><?= count($images) ?></small></h2>
+        <div class="gallery-grid">
+          <?php foreach ($images as $img): $src = provider_image_url((int) $provider['id'], $img['filename']); ?>
+            <a href="<?= e($src) ?>" target="_blank" rel="noopener"><img src="<?= e($src) ?>" alt="<?= e($provider['name']) ?> photo" loading="lazy"></a>
+          <?php endforeach; ?>
+        </div>
+      </section>
+      <?php endif; ?>
+
       <?php if ($listings): ?>
       <section class="prov-card">
         <h2>Listed under</h2>
         <ul class="prov-listings">
-          <?php foreach ($listings as $l): ?>
-            <li><a href="<?= e(url('/society/' . $l['society_slug']) . '?cat=' . rawurlencode($l['cat_slug'])) ?>"><?= e($l['society_name']) ?></a> &middot; <span class="muted"><?= e($l['cat_icon']) ?> <?= e($l['cat_name']) ?></span></li>
+          <?php foreach ($listings as $l):
+            $href = $l['parent_slug']
+                ? url('/society/' . $l['society_slug']) . '?cat=' . rawurlencode($l['parent_slug']) . '&sub=' . rawurlencode($l['cat_slug'])
+                : url('/society/' . $l['society_slug']) . '?cat=' . rawurlencode($l['cat_slug']);
+            $catLabel = $l['parent_slug'] ? (e($l['parent_name']) . ' &rsaquo; ' . e($l['cat_name'])) : e($l['cat_name']);
+          ?>
+            <li><a href="<?= e($href) ?>"><?= e($l['society_name']) ?></a> &middot; <span class="muted"><?= e($l['cat_icon']) ?> <?= $catLabel ?></span></li>
           <?php endforeach; ?>
         </ul>
       </section>

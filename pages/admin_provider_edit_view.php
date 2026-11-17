@@ -1,4 +1,4 @@
-<?php /** @var array $provider $phones $links $allSocieties $allCategories $reviews @var ?array $rating @var string $error $success */ ?>
+<?php /** @var array $provider $phones $images $links $allSocieties $allCategories $reviews @var ?array $rating @var string $error $success */ ?>
 <p class="admin-crumb"><a href="<?= e(admin_url('providers')) ?>">&larr; All providers</a></p>
 <div class="admin-head">
   <div><h1><?= e($provider['name']) ?></h1><p class="muted"><?= rating_summary($rating) ?></p></div>
@@ -20,8 +20,37 @@
       <div><label for="address">Address</label><input id="address" name="address" type="text" value="<?= e($provider['address']) ?>"></div>
       <div><label for="website">Website</label><input id="website" name="website" type="text" value="<?= e($provider['website']) ?>" placeholder="https://..."></div>
     </div>
+    <div><label for="description">About / services (shown on this provider's own page)</label>
+      <textarea id="description" name="description" rows="4" placeholder="Describe what they offer, timings, speciality etc. - shown when someone taps this contact's name."><?= e((string) ($provider['description'] ?? '')) ?></textarea>
+    </div>
     <label class="check"><input type="checkbox" name="is_new" <?= (int) $provider['priority'] === 1 ? 'checked' : '' ?>> Show a "New" badge on this listing</label>
     <div class="actions"><button class="btn btn-primary" type="submit">Save details</button></div>
+  </form>
+</div>
+
+<div class="admin-card">
+  <h2>Photos / catalogue</h2>
+  <?php if ($images): ?>
+    <div class="gallery-grid">
+      <?php foreach ($images as $img): $src = provider_image_url((int) $provider['id'], $img['filename']); ?>
+        <div style="position:relative">
+          <a href="<?= e($src) ?>" target="_blank" rel="noopener"><img src="<?= e($src) ?>" alt=""></a>
+          <?php if (is_super_admin()): ?>
+          <form method="post" action="<?= e(admin_url('providers/' . $provider['id'])) ?>" class="inline-form" onsubmit="return confirm('Remove this photo?')" style="position:absolute;top:4px;right:4px">
+            <?= csrf_field() ?><input type="hidden" name="action" value="delete_image"><input type="hidden" name="image_id" value="<?= (int) $img['id'] ?>">
+            <button class="btn btn-danger btn-sm" type="submit">&times;</button>
+          </form>
+          <?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  <?php else: ?>
+    <p class="admin-empty">No photos yet.</p>
+  <?php endif; ?>
+  <form method="post" action="<?= e(admin_url('providers/' . $provider['id'])) ?>" class="admin-form" enctype="multipart/form-data" style="margin-top:14px">
+    <?= csrf_field() ?><input type="hidden" name="action" value="upload_image">
+    <div><label for="image">Upload a photo (JPG/PNG/WEBP/GIF, max 4MB)</label><input id="image" name="image" type="file" accept="image/*" required></div>
+    <div class="actions"><button class="btn btn-primary" type="submit">Upload photo</button></div>
   </form>
 </div>
 
@@ -106,7 +135,7 @@
       <div><label for="category_id">Category</label>
         <select id="category_id" name="category_id" required>
           <option value="">Choose a category...</option>
-          <?php foreach ($allCategories as $c): ?><option value="<?= (int) $c['id'] ?>"><?= e($c['name']) ?></option><?php endforeach; ?>
+          <?php foreach ($allCategories as $c): ?><option value="<?= (int) $c['id'] ?>"><?= e($c['parent_name'] ? ($c['parent_name'] . " \u{203A} " . $c['name']) : $c['name']) ?></option><?php endforeach; ?>
         </select>
       </div>
     </div>

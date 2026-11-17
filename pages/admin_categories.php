@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'add') {
             $name = trim((string) ($_POST['name'] ?? ''));
             $icon = trim((string) ($_POST['icon'] ?? ''));
+            $parentId = (int) ($_POST['parent_id'] ?? 0) ?: null;
             if ($name === '') {
                 $error = 'Category name is required.';
             } else {
@@ -23,15 +24,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ((int) $st->fetchColumn() === 0) break;
                     $slug = $base . '-' . $i++;
                 }
-                db()->prepare('INSERT INTO categories (name, slug, icon) VALUES (?,?,?)')->execute([$name, $slug, $icon]);
+                db()->prepare('INSERT INTO categories (name, slug, icon, parent_id) VALUES (?,?,?,?)')->execute([$name, $slug, $icon, $parentId]);
                 redirect(admin_url('categories') . '?added=1');
             }
         } elseif ($action === 'save') {
             $id = (int) ($_POST['id'] ?? 0);
             $name = trim((string) ($_POST['name'] ?? ''));
             $icon = trim((string) ($_POST['icon'] ?? ''));
+            $parentId = (int) ($_POST['parent_id'] ?? 0) ?: null;
+            if ($parentId === $id) $parentId = null; // a category can't be its own parent
             if ($id && $name !== '') {
-                db()->prepare('UPDATE categories SET name = ?, icon = ? WHERE id = ?')->execute([$name, $icon, $id]);
+                db()->prepare('UPDATE categories SET name = ?, icon = ?, parent_id = ? WHERE id = ?')->execute([$name, $icon, $parentId, $id]);
                 redirect(admin_url('categories') . '?saved=1');
             }
         } elseif ($action === 'delete') {
@@ -49,11 +52,14 @@ if (isset($_GET['saved'])) $success = 'Saved.';
 if (isset($_GET['deleted'])) $success = 'Category deleted.';
 
 $categories = db()->query(
-    'SELECT c.*, (SELECT COUNT(*) FROM society_providers sp WHERE sp.category_id = c.id) AS link_count
-     FROM categories c ORDER BY c.name'
+    'SELECT c.*, parent.name AS parent_name,
+            (SELECT COUNT(*) FROM society_providers sp WHERE sp.category_id = c.id) AS link_count
+     FROM categories c LEFT JOIN categories parent ON parent.id = c.parent_id
+     ORDER BY COALESCE(parent.name, c.name), c.parent_id IS NULL DESC, c.name'
 )->fetchAll();
+$topCategories = array_values(array_filter($categories, static fn($c) => $c['parent_id'] === null));
 
 render_admin('admin_categories_view', [
     'title' => 'Categories | Admin | ' . cfg('site', 'name'),
-    'categories' => $categories, 'error' => $error, 'success' => $success,
+    'categories' => $categories, 'topCategories' => $topCategories, 'error' => $error, 'success' => $success,
 ]);

@@ -52,12 +52,16 @@ if ($user) {
     $myReview = $st->fetch() ?: null;
 }
 
-// Where this provider is listed (society + category)
+// Where this provider is listed (society + category, and the parent category
+// + "cat=parent&sub=child" link when the category is actually a subcategory).
 $st = db()->prepare(
-    'SELECT s.name AS society_name, s.slug AS society_slug, c.name AS cat_name, c.slug AS cat_slug, c.icon AS cat_icon
+    'SELECT s.name AS society_name, s.slug AS society_slug,
+            c.name AS cat_name, c.slug AS cat_slug, c.icon AS cat_icon,
+            parent.name AS parent_name, parent.slug AS parent_slug
      FROM society_providers sp
      JOIN societies s ON s.id = sp.society_id
      JOIN categories c ON c.id = sp.category_id
+     LEFT JOIN categories parent ON parent.id = c.parent_id
      WHERE sp.provider_id = ?
      ORDER BY s.name'
 );
@@ -67,6 +71,10 @@ $listings = $st->fetchAll();
 $phones = db()->prepare('SELECT * FROM provider_phones WHERE provider_id = ? ORDER BY sort');
 $phones->execute([$id]);
 $phones = $phones->fetchAll();
+
+$images = db()->prepare('SELECT * FROM provider_images WHERE provider_id = ? ORDER BY sort, id');
+$images->execute([$id]);
+$images = $images->fetchAll();
 
 $ratingStats = ratings_for([$id]);
 $rating = $ratingStats[$id] ?? null;
@@ -91,7 +99,7 @@ $desc  = $provider['specialization'] !== ''
 
 render('provider_view', [
     'title' => $title, 'desc' => $desc,
-    'provider' => $provider, 'listings' => $listings, 'phones' => $phones,
+    'provider' => $provider, 'listings' => $listings, 'phones' => $phones, 'images' => $images,
     'rating' => $rating, 'reviews' => $reviews, 'myReview' => $myReview,
     'error' => $error, 'success' => $success,
     'canonical' => abs_url('/provider/' . $id . '-' . slugify($provider['name'])),

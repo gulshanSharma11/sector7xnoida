@@ -1,14 +1,17 @@
 -- Sector7xNoida schema. Run this FIRST in phpMyAdmin (select your database > Import / SQL), then data.sql
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS=0;
-DROP TABLE IF EXISTS reviews, society_providers, provider_phones, providers, societies, categories, users, login_log;
+DROP TABLE IF EXISTS reviews, society_providers, provider_phones, provider_images, providers, societies, categories, users, login_log;
 SET FOREIGN_KEY_CHECKS=1;
 
 CREATE TABLE categories (
   id SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(150) NOT NULL,
   slug VARCHAR(100) NOT NULL UNIQUE,
-  icon VARCHAR(16) NOT NULL DEFAULT ''
+  icon VARCHAR(16) NOT NULL DEFAULT '',
+  parent_id SMALLINT UNSIGNED NULL,
+  KEY idx_parent (parent_id),
+  CONSTRAINT fk_category_parent FOREIGN KEY (parent_id) REFERENCES categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE societies (
@@ -26,9 +29,20 @@ CREATE TABLE providers (
   name VARCHAR(255) NOT NULL,
   address VARCHAR(500) NOT NULL DEFAULT '',
   specialization VARCHAR(255) NOT NULL DEFAULT '',
+  description TEXT NULL,
   website VARCHAR(500) NOT NULL DEFAULT '',
   priority TINYINT UNSIGNED NOT NULL DEFAULT 5,
   KEY idx_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE provider_images (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  provider_id INT UNSIGNED NOT NULL,
+  filename VARCHAR(255) NOT NULL,
+  sort SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_provider (provider_id),
+  CONSTRAINT fk_image_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE provider_phones (

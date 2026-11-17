@@ -18,10 +18,15 @@ remember_society($society['slug']);
  * carries counts, never contact rows, so there's nothing to bulk-copy from the
  * console until a category is explicitly chosen.
  */
+// A top-level category's count includes its subcategories' providers too
+// (e.g. Home Tuition's tile shows Chess + Maths + German + ... combined),
+// via the self-join below (c2 = the category itself, or any direct child of it).
 $catCounts = db()->prepare(
     'SELECT c.id, c.name, c.slug, c.icon, COUNT(DISTINCT sp.provider_id) AS n
-     FROM categories c JOIN society_providers sp ON sp.category_id = c.id
-     WHERE sp.society_id = ?
+     FROM categories c
+     JOIN categories c2 ON c2.id = c.id OR c2.parent_id = c.id
+     JOIN society_providers sp ON sp.category_id = c2.id
+     WHERE sp.society_id = ? AND c.parent_id IS NULL
      GROUP BY c.id, c.name, c.slug, c.icon
      ORDER BY c.id'
 );
@@ -35,17 +40,45 @@ foreach ($catCounts as $c) {
     if ($c['slug'] === $catSlug) { $activeCat = $c; break; }
 }
 
+// A category can have subcategories (e.g. Home Tuition -> Chess, Maths,
+// German...). If it does, show those as a second menu first - contacts only
+// render once a specific subcategory (or a category with no subcategories) is chosen.
+$subCounts = [];
+$activeSub = null;
+if ($activeCat) {
+    $subq = db()->prepare(
+        'SELECT c.id, c.name, c.slug, c.icon, COUNT(DISTINCT sp.provider_id) AS n
+         FROM categories c JOIN society_providers sp ON sp.category_id = c.id
+         WHERE sp.society_id = ? AND c.parent_id = ?
+         GROUP BY c.id, c.name, c.slug, c.icon
+         ORDER BY c.id'
+    );
+    $subq->execute([$society['id'], $activeCat['id']]);
+    $subCounts = $subq->fetchAll();
+
+    if ($subCounts) {
+        $subSlug = (string) ($_GET['sub'] ?? '');
+        foreach ($subCounts as $sc) {
+            if ($sc['slug'] === $subSlug) { $activeSub = $sc; break; }
+        }
+    }
+}
+
+// The category whose contacts we actually show: the chosen subcategory, or
+// the category itself when it has no subcategories.
+$contactCat = $activeSub ?: (($activeCat && !$subCounts) ? $activeCat : null);
+
 $list = [];
 $phones = [];
 $ratings = [];
-if ($activeCat) {
+if ($contactCat) {
     $rows = db()->prepare(
         'SELECT p.id, p.name, p.address, p.specialization, p.website, p.priority
          FROM society_providers sp JOIN providers p ON p.id = sp.provider_id
          WHERE sp.society_id = ? AND sp.category_id = ?
          ORDER BY p.priority, p.name'
     );
-    $rows->execute([$society['id'], $activeCat['id']]);
+    $rows->execute([$society['id'], $contactCat['id']]);
     $list = $rows->fetchAll();
 
     $ph = db()->prepare(
@@ -53,14 +86,22 @@ if ($activeCat) {
          WHERE pp.provider_id IN (SELECT provider_id FROM society_providers WHERE society_id = ? AND category_id = ?)
          ORDER BY pp.provider_id, pp.sort'
     );
-    $ph->execute([$society['id'], $activeCat['id']]);
+    $ph->execute([$society['id'], $contactCat['id']]);
     $phones = group_phones($ph->fetchAll());
     $ratings = ratings_for(array_column($list, 'id'));
 }
 
 $sampleCatNames = array_slice(array_column($catCounts, 'name'), 0, 4);
 
-if ($activeCat) {
+if ($activeSub) {
+    $title = $activeSub['name'] . ' - ' . $activeCat['name'] . ' in ' . $society['name'] . ' Noida | ' . cfg('site', 'name');
+    $desc  = count($list) . ' ' . $activeSub['name'] . ' contacts for ' . $society['name'] . ', Noida. Tap to call or WhatsApp.';
+    $canonical = abs_url('/society/' . $society['slug'] . '?cat=' . rawurlencode($activeCat['slug']) . '&sub=' . rawurlencode($activeSub['slug']));
+} elseif ($activeCat && $subCounts) {
+    $title = $activeCat['name'] . ' in ' . $society['name'] . ' Noida | ' . cfg('site', 'name');
+    $desc  = 'Choose a type of ' . $activeCat['name'] . ' in ' . $society['name'] . ', Noida to see contacts.';
+    $canonical = abs_url('/society/' . $society['slug'] . '?cat=' . rawurlencode($activeCat['slug']));
+} elseif ($activeCat) {
     $title = $activeCat['name'] . ' in ' . $society['name'] . ' Noida | ' . cfg('site', 'name');
     $desc  = count($list) . ' ' . $activeCat['name'] . ' contacts for ' . $society['name'] . ', Noida. Tap to call or WhatsApp.';
     $canonical = abs_url('/society/' . $society['slug'] . '?cat=' . rawurlencode($activeCat['slug']));
@@ -88,7 +129,8 @@ $faqs = [
 render('society_view', [
     'title' => $title, 'desc' => $desc, 'canonical' => $canonical,
     'society' => $society, 'catCounts' => $catCounts, 'total' => $total,
-    'activeCat' => $activeCat, 'list' => $list, 'phones' => $phones, 'ratings' => $ratings,
+    'activeCat' => $activeCat, 'subCounts' => $subCounts, 'activeSub' => $activeSub, 'contactCat' => $contactCat,
+    'list' => $list, 'phones' => $phones, 'ratings' => $ratings,
     'faqs' => $faqs,
     'jsonld' => [
         [
@@ -97,7 +139,8 @@ render('society_view', [
             'itemListElement' => array_values(array_filter([
                 ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => abs_url('/')],
                 ['@type' => 'ListItem', 'position' => 2, 'name' => $society['name'], 'item' => abs_url('/society/' . $society['slug'])],
-                $activeCat ? ['@type' => 'ListItem', 'position' => 3, 'name' => $activeCat['name'], 'item' => $canonical] : null,
+                $activeCat ? ['@type' => 'ListItem', 'position' => 3, 'name' => $activeCat['name'], 'item' => abs_url('/society/' . $society['slug'] . '?cat=' . rawurlencode($activeCat['slug']))] : null,
+                $activeSub ? ['@type' => 'ListItem', 'position' => 4, 'name' => $activeSub['name'], 'item' => $canonical] : null,
             ])),
         ],
         faq_jsonld($faqs),
