@@ -49,7 +49,7 @@ $show = can_see_contact();
         <h2>Listed under</h2>
         <ul class="prov-listings">
           <?php foreach ($listings as $l): ?>
-            <li><a href="<?= e(url('/society/' . $l['society_slug'])) ?>"><?= e($l['society_name']) ?></a> &middot; <span class="muted"><?= e($l['cat_icon']) ?> <?= e($l['cat_name']) ?></span></li>
+            <li><a href="<?= e(url('/society/' . $l['society_slug']) . '?cat=' . rawurlencode($l['cat_slug'])) ?>"><?= e($l['society_name']) ?></a> &middot; <span class="muted"><?= e($l['cat_icon']) ?> <?= e($l['cat_name']) ?></span></li>
           <?php endforeach; ?>
         </ul>
       </section>

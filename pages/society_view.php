@@ -1,55 +1,76 @@
-<?php /** @var array $society $groups $cats $phones $ratings @var int $total @var array $faqs */ ?>
+<?php /** @var array $society $catCounts @var int $total @var ?array $activeCat @var array $list $phones $ratings @var array $faqs */ ?>
 <section class="page-head">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="<?= e(url('/?all=1')) ?>">Home</a><span>/</span><a href="<?= e(url('/?all=1#societies')) ?>">Societies</a><span>/</span><span aria-current="page"><?= e($society['name']) ?></span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="<?= e(url('/?all=1')) ?>">Home</a><span>/</span>
+      <a href="<?= e(url('/?all=1#societies')) ?>">Societies</a><span>/</span>
+      <?php if ($activeCat): ?>
+        <a href="<?= e(url('/society/' . $society['slug'])) ?>"><?= e($society['name']) ?></a><span>/</span>
+        <span aria-current="page"><?= e($activeCat['name']) ?></span>
+      <?php else: ?>
+        <span aria-current="page"><?= e($society['name']) ?></span>
+      <?php endif; ?>
+    </nav>
     <p class="notice" style="margin-top:4px"><a href="<?= e(url('/switch-society')) ?>">Not <?= e($society['name']) ?>? Choose a different society</a></p>
-    <h1><?= e($society['name']) ?></h1>
-    <p class="muted"><?= plural($total, 'contact', 'contacts') ?> in <?= plural(count($groups), 'category', 'categories') ?>. Tap a number to call, or WhatsApp where available.</p>
+
+    <?php if ($activeCat): ?>
+      <h1><span aria-hidden="true"><?= e($activeCat['icon']) ?></span> <?= e($activeCat['name']) ?> in <?= e($society['name']) ?></h1>
+      <p class="muted"><?= plural(count($list), 'contact', 'contacts') ?>. Tap a number to call, or WhatsApp where available.</p>
+    <?php else: ?>
+      <h1><?= e($society['name']) ?></h1>
+      <p class="muted"><?= plural($total, 'contact', 'contacts') ?> in <?= plural(count($catCounts), 'category', 'categories') ?>. Choose a category below to see its contacts.</p>
+    <?php endif; ?>
+
     <?php if (!can_see_contact()): ?>
       <p class="notice">Please <a href="<?= e(url('/login?next=' . rawurlencode($_SERVER['REQUEST_URI'] ?? '/'))) ?>">login with your mobile number</a> to view phone numbers.</p>
     <?php endif; ?>
+
+    <?php if ($activeCat): ?>
     <div class="toolbar">
-      <label class="sr" for="pfilter">Search in <?= e($society['name']) ?></label>
-      <input id="pfilter" class="search-in" type="search" placeholder="Search name, speciality or area in <?= e($society['name']) ?>..." autocomplete="off" data-provider-filter>
+      <label class="sr" for="pfilter">Search in <?= e($activeCat['name']) ?></label>
+      <input id="pfilter" class="search-in" type="search" placeholder="Search name, speciality or area..." autocomplete="off" data-provider-filter>
     </div>
-  </div>
-  <div class="chips-wrap">
-    <div class="wrap">
-      <div class="chips" role="tablist" aria-label="Categories">
-        <button type="button" class="chip is-on" data-cat="all">All <small><?= $total ?></small></button>
-        <?php foreach ($groups as $cid => $list): $c = $cats[$cid] ?? null; if (!$c) continue; ?>
-          <button type="button" class="chip" data-cat="c<?= (int) $cid ?>"><?= e($c['icon']) ?> <?= e($c['name']) ?> <small><?= count($list) ?></small></button>
-        <?php endforeach; ?>
-      </div>
-    </div>
+    <?php endif; ?>
   </div>
 </section>
 
 <div class="wrap listing">
-  <div class="listing-layout">
-    <div class="listing-main">
-      <?php foreach ($groups as $cid => $list): $c = $cats[$cid] ?? null; if (!$c) continue; ?>
-        <section class="cat-section" id="c<?= (int) $cid ?>" data-cat-section="c<?= (int) $cid ?>">
-          <h2><span class="ico" aria-hidden="true"><?= e($c['icon']) ?></span><span class="t"><?= e($c['name']) ?></span><small><?= count($list) ?></small></h2>
+  <?php if (!$activeCat): ?>
+    <!-- Category menu only - no contact details rendered here. A specific category
+         must be chosen (server round-trip) before any phone number appears in the page. -->
+    <div class="cat-grid">
+      <?php foreach ($catCounts as $c): ?>
+        <a class="cat" href="<?= e(url('/society/' . $society['slug']) . '?cat=' . rawurlencode($c['slug'])) ?>">
+          <span class="cat-ico" aria-hidden="true"><?= e($c['icon']) ?></span>
+          <span class="cat-name"><?= e($c['name']) ?></span>
+          <span class="cat-n"><?= (int) $c['n'] ?></span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+
+    <section class="section" id="faq" style="padding-top:28px">
+      <h2>FAQs about <?= e($society['name']) ?></h2>
+      <div class="faq-list">
+        <?php foreach ($faqs as [$q, $a]): ?>
+          <details class="faq-item">
+            <summary><?= e($q) ?></summary>
+            <p><?= e($a) ?></p>
+          </details>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php else: ?>
+    <div class="listing-layout">
+      <div class="listing-main">
+        <section class="cat-section">
           <div class="pgrid">
             <?php foreach ($list as $p): echo provider_card($p, $phones[(int) $p['id']] ?? [], $ratings[(int) $p['id']] ?? null); endforeach; ?>
           </div>
         </section>
-      <?php endforeach; ?>
-      <p class="empty" id="pempty" hidden>No contact matches your search in this society.</p>
+        <p class="empty" id="pempty" hidden>No contact matches your search.</p>
+        <p class="back-link"><a href="<?= e(url('/society/' . $society['slug'])) ?>">&larr; Back to all categories in <?= e($society['name']) ?></a></p>
+      </div>
+      <?= render_ad_rail() ?>
     </div>
-    <?= render_ad_rail() ?>
-  </div>
-
-  <section class="section" id="faq" style="padding-top:8px">
-    <h2>FAQs about <?= e($society['name']) ?></h2>
-    <div class="faq-list">
-      <?php foreach ($faqs as [$q, $a]): ?>
-        <details class="faq-item">
-          <summary><?= e($q) ?></summary>
-          <p><?= e($a) ?></p>
-        </details>
-      <?php endforeach; ?>
-    </div>
-  </section>
+  <?php endif; ?>
 </div>

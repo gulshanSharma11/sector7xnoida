@@ -17,43 +17,25 @@
     });
   }
 
-  // Society page: category chips + live search
+  // Society category page: live text search among the contacts of the ONE
+  // category currently shown (picking a different category is a normal link -
+  // a full server round-trip - so no other category's contacts are ever in the DOM).
   var filter = document.querySelector('[data-provider-filter]');
-  var sections = Array.prototype.slice.call(document.querySelectorAll('[data-cat-section]'));
-  if (sections.length) {
-    var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var pcards = Array.prototype.slice.call(document.querySelectorAll('.pgrid .pcard'));
+  if (filter && pcards.length) {
     var pempty = document.getElementById('pempty');
-    var activeCat = 'all';
-
-    function apply() {
-      var q = filter ? filter.value.trim().toLowerCase() : '';
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
       var words = q ? q.split(/\s+/) : [];
-      var anyShown = false;
-      sections.forEach(function (sec) {
-        var inCat = activeCat === 'all' || sec.getAttribute('data-cat-section') === activeCat;
-        var visible = 0;
-        Array.prototype.forEach.call(sec.querySelectorAll('.pcard'), function (card) {
-          var hay = (card.getAttribute('data-search') || '') + ' ' + (sec.querySelector('h2').textContent || '').toLowerCase();
-          var ok = inCat && words.every(function (w) { return hay.indexOf(w) !== -1; });
-          card.hidden = !ok;
-          if (ok) visible++;
-        });
-        sec.hidden = visible === 0;
-        if (visible) anyShown = true;
+      var shown = 0;
+      pcards.forEach(function (card) {
+        var hay = card.getAttribute('data-search') || '';
+        var ok = words.every(function (w) { return hay.indexOf(w) !== -1; });
+        card.hidden = !ok;
+        if (ok) shown++;
       });
-      if (pempty) pempty.hidden = anyShown;
-    }
-
-    chips.forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        activeCat = chip.getAttribute('data-cat');
-        chips.forEach(function (c) { c.classList.toggle('is-on', c === chip); });
-        apply();
-        var first = document.querySelector('.listing');
-        if (first && window.scrollY > first.offsetTop) first.scrollIntoView({ block: 'start' });
-      });
+      if (pempty) pempty.hidden = shown !== 0;
     });
-    if (filter) filter.addEventListener('input', apply);
   }
 
   // Login: only digits in mobile / otp

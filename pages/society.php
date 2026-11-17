@@ -11,47 +11,73 @@ if ($society['slug'] !== $slug) redirect(url('/society/' . $society['slug']), 30
 // home page can offer a one-tap shortcut back here.
 remember_society($society['slug']);
 
-$rows = db()->prepare(
-    'SELECT sp.category_id, p.id, p.name, p.address, p.specialization, p.website, p.priority
-     FROM society_providers sp JOIN providers p ON p.id = sp.provider_id
+/*
+ * Privacy requirement: don't dump every contact for a society onto one page -
+ * a visitor must pick a society, THEN pick a category, and only then does the
+ * page render any contact (name/phone/etc). The category menu below only ever
+ * carries counts, never contact rows, so there's nothing to bulk-copy from the
+ * console until a category is explicitly chosen.
+ */
+$catCounts = db()->prepare(
+    'SELECT c.id, c.name, c.slug, c.icon, COUNT(DISTINCT sp.provider_id) AS n
+     FROM categories c JOIN society_providers sp ON sp.category_id = c.id
      WHERE sp.society_id = ?
-     ORDER BY sp.category_id, p.priority, p.name'
+     GROUP BY c.id, c.name, c.slug, c.icon
+     ORDER BY c.id'
 );
-$rows->execute([$society['id']]);
-$rows = $rows->fetchAll();
+$catCounts->execute([$society['id']]);
+$catCounts = $catCounts->fetchAll();
+$total = (int) array_sum(array_column($catCounts, 'n'));
 
-$ph = db()->prepare(
-    'SELECT pp.* FROM provider_phones pp
-     WHERE pp.provider_id IN (SELECT provider_id FROM society_providers WHERE society_id = ?)
-     ORDER BY pp.provider_id, pp.sort'
-);
-$ph->execute([$society['id']]);
-$phones = group_phones($ph->fetchAll());
-$ratings = ratings_for(array_column($rows, 'id'));
+$catSlug = (string) ($_GET['cat'] ?? '');
+$activeCat = null;
+foreach ($catCounts as $c) {
+    if ($c['slug'] === $catSlug) { $activeCat = $c; break; }
+}
 
-$cats = [];
-foreach (db()->query('SELECT id, name, slug, icon FROM categories ORDER BY id') as $c) $cats[(int) $c['id']] = $c;
+$list = [];
+$phones = [];
+$ratings = [];
+if ($activeCat) {
+    $rows = db()->prepare(
+        'SELECT p.id, p.name, p.address, p.specialization, p.website, p.priority
+         FROM society_providers sp JOIN providers p ON p.id = sp.provider_id
+         WHERE sp.society_id = ? AND sp.category_id = ?
+         ORDER BY p.priority, p.name'
+    );
+    $rows->execute([$society['id'], $activeCat['id']]);
+    $list = $rows->fetchAll();
 
-$groups = [];
-foreach ($rows as $r) $groups[(int) $r['category_id']][] = $r;
-ksort($groups);
+    $ph = db()->prepare(
+        'SELECT pp.* FROM provider_phones pp
+         WHERE pp.provider_id IN (SELECT provider_id FROM society_providers WHERE society_id = ? AND category_id = ?)
+         ORDER BY pp.provider_id, pp.sort'
+    );
+    $ph->execute([$society['id'], $activeCat['id']]);
+    $phones = group_phones($ph->fetchAll());
+    $ratings = ratings_for(array_column($list, 'id'));
+}
 
-$total = count($rows);
-$catNames = [];
-foreach (array_keys($groups) as $cid) if (isset($cats[$cid])) $catNames[] = $cats[$cid]['name'];
-$sampleCatNames = array_slice($catNames, 0, 4);
+$sampleCatNames = array_slice(array_column($catCounts, 'name'), 0, 4);
 
-$title = $society['name'] . ' Noida - Local Contacts: Doctors, Pandit, RO, Plumber & More | ' . cfg('site', 'name');
-$desc  = 'Phone numbers of ' . $total . ' local services for ' . $society['name'] . ', Noida: doctors, pandit ji, RO technician, plumber, milkman, driver and more, in ' . count($groups) . ' categories.';
+if ($activeCat) {
+    $title = $activeCat['name'] . ' in ' . $society['name'] . ' Noida | ' . cfg('site', 'name');
+    $desc  = count($list) . ' ' . $activeCat['name'] . ' contacts for ' . $society['name'] . ', Noida. Tap to call or WhatsApp.';
+    $canonical = abs_url('/society/' . $society['slug'] . '?cat=' . rawurlencode($activeCat['slug']));
+} else {
+    $title = $society['name'] . ' Noida - Local Contacts: Doctors, Pandit, RO, Plumber & More | ' . cfg('site', 'name');
+    $desc  = $total . ' local service categories for ' . $society['name'] . ', Noida: doctors, pandit ji, RO technician, plumber, milkman, driver and more. Choose a category to see contacts.';
+    $canonical = abs_url('/society/' . $society['slug']);
+}
 
 $faqs = [
     [
         'What contacts are available in ' . $society['name'] . '?',
-        $society['name'] . ' in Noida has ' . $total . ' verified contacts across ' . count($groups) . ' categories on Sector7xNoida, including ' . ($sampleCatNames ? implode(', ', $sampleCatNames) : 'doctors, pandit ji, RO technicians and plumbers') . '.',
+        $society['name'] . ' in Noida has ' . $total . ' verified contacts across ' . count($catCounts) . ' categories on Sector7xNoida, including ' . ($sampleCatNames ? implode(', ', $sampleCatNames) : 'doctors, pandit ji, RO technicians and plumbers') . '. Pick a category on the society page to see its contacts.',
     ],
     [
         'How do I contact a service provider in ' . $society['name'] . '?',
-        'Open any contact card on this page and tap the Call or WhatsApp button to reach them directly. ' . (can_see_contact() ? '' : 'You may need to login with your mobile number first to view the number. '),
+        'Choose a category first, then open any contact card and tap the Call or WhatsApp button to reach them directly. ' . (can_see_contact() ? '' : 'You may need to login with your mobile number first to view the number. '),
     ],
     [
         'Is this directory specific to ' . $society['name'] . ', Noida?',
@@ -60,19 +86,20 @@ $faqs = [
 ];
 
 render('society_view', [
-    'title' => $title, 'desc' => $desc,
-    'society' => $society, 'groups' => $groups, 'cats' => $cats, 'phones' => $phones, 'ratings' => $ratings, 'total' => $total,
+    'title' => $title, 'desc' => $desc, 'canonical' => $canonical,
+    'society' => $society, 'catCounts' => $catCounts, 'total' => $total,
+    'activeCat' => $activeCat, 'list' => $list, 'phones' => $phones, 'ratings' => $ratings,
     'faqs' => $faqs,
     'jsonld' => [
         [
             '@context' => 'https://schema.org',
             '@type'    => 'BreadcrumbList',
-            'itemListElement' => [
+            'itemListElement' => array_values(array_filter([
                 ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => abs_url('/')],
                 ['@type' => 'ListItem', 'position' => 2, 'name' => $society['name'], 'item' => abs_url('/society/' . $society['slug'])],
-            ],
+                $activeCat ? ['@type' => 'ListItem', 'position' => 3, 'name' => $activeCat['name'], 'item' => $canonical] : null,
+            ])),
         ],
         faq_jsonld($faqs),
     ],
-    'canonical' => abs_url('/society/' . $society['slug']),
 ]);
