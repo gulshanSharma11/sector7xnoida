@@ -1,7 +1,8 @@
 <?php /** @var array $society $groups $cats $phones $ratings @var int $total @var array $faqs */ ?>
 <section class="page-head">
   <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="<?= e(url('/')) ?>">Home</a><span>/</span><a href="<?= e(url('/#societies')) ?>">Societies</a><span>/</span><span aria-current="page"><?= e($society['name']) ?></span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="<?= e(url('/?all=1')) ?>">Home</a><span>/</span><a href="<?= e(url('/?all=1#societies')) ?>">Societies</a><span>/</span><span aria-current="page"><?= e($society['name']) ?></span></nav>
+    <p class="notice" style="margin-top:4px"><a href="<?= e(url('/switch-society')) ?>">Not <?= e($society['name']) ?>? Choose a different society</a></p>
     <h1><?= e($society['name']) ?></h1>
     <p class="muted"><?= plural($total, 'contact', 'contacts') ?> in <?= plural(count($groups), 'category', 'categories') ?>. Tap a number to call, or WhatsApp where available.</p>
     <?php if (!can_see_contact()): ?>

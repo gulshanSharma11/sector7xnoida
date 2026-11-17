@@ -36,7 +36,7 @@ $here = strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
       <span>Sector<b>7x</b>Noida</span>
     </a>
     <nav class="nav" aria-label="Main">
-      <a href="<?= e(url('/#societies')) ?>">Societies</a>
+      <a href="<?= e(url('/?all=1#societies')) ?>">Societies</a>
       <a href="<?= e(url('/search')) ?>" <?= $here === url('/search') ? 'aria-current="page"' : '' ?>>Search</a>
       <?php if ($user): ?>
         <span class="who" title="Logged in"><?= e('+' . $user['country_code'] . ' ' . mask_mobile($user['mobile'])) ?></span>
@@ -61,7 +61,7 @@ $here = strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
       </div>
       <div>
         <h5>Explore</h5>
-        <a href="<?= e(url('/#societies')) ?>">All societies</a>
+        <a href="<?= e(url('/?all=1#societies')) ?>">All societies</a>
         <a href="<?= e(url('/search')) ?>">Search contacts</a>
         <a href="<?= e(url('/login')) ?>">Login</a>
       </div>

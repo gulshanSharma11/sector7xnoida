@@ -1,4 +1,13 @@
 <?php
+// If this visitor has a remembered society, open it directly instead of showing
+// a "welcome back" banner first. ?all=1 (used by the Societies nav link and the
+// footer link) bypasses this so they can still reach the full list any time,
+// without losing what's remembered for next time.
+$lastSociety = remembered_society();
+if ($lastSociety && !isset($_GET['all'])) {
+    redirect(url('/society/' . $lastSociety['slug']));
+}
+
 $societies = db()->query(
     'SELECT s.id, s.name, s.slug,
             COUNT(DISTINCT sp.provider_id) AS providers,
@@ -18,8 +27,6 @@ $topCats = db()->query(
      GROUP BY c.id, c.name, c.slug, c.icon
      ORDER BY n DESC, c.name LIMIT 12'
 )->fetchAll();
-
-$lastSociety = remembered_society();
 
 // A few real names for keyword-rich, truthful copy (meta description, FAQ answers) -
 // pulled from the DB so this never drifts out of sync with what's actually listed.
