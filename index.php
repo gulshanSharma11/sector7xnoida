@@ -101,7 +101,36 @@ try {
             break;
         case $path === '/robots.txt':
             header('Content-Type: text/plain; charset=utf-8');
-            echo "User-agent: *\nAllow: /\nDisallow: /login\nDisallow: /logout\nDisallow: /admin\n\nSitemap: " . abs_url('/sitemap.xml') . "\n";
+            echo "User-agent: *\nAllow: /\nDisallow: /login\nDisallow: /logout\nDisallow: /admin\n\n"
+                . "# AI assistants / answer engines (ChatGPT, Claude, Perplexity, Google AI) are welcome to read and cite this site.\n"
+                . "User-agent: GPTBot\nAllow: /\n\n"
+                . "User-agent: ChatGPT-User\nAllow: /\n\n"
+                . "User-agent: OAI-SearchBot\nAllow: /\n\n"
+                . "User-agent: ClaudeBot\nAllow: /\n\n"
+                . "User-agent: anthropic-ai\nAllow: /\n\n"
+                . "User-agent: PerplexityBot\nAllow: /\n\n"
+                . "User-agent: Google-Extended\nAllow: /\n\n"
+                . "User-agent: CCBot\nAllow: /\n\n"
+                . "Sitemap: " . abs_url('/sitemap.xml') . "\n";
+            break;
+        case $path === '/llms.txt':
+            // Plain-text primer for LLM/answer-engine crawlers (AEO/GEO): what this
+            // site is, what's on it, and links to the real pages - not for humans.
+            header('Content-Type: text/plain; charset=utf-8');
+            $societyCount = (int) db()->query('SELECT COUNT(*) FROM societies')->fetchColumn();
+            $providerCount = (int) db()->query('SELECT COUNT(*) FROM providers')->fetchColumn();
+            $catCount = (int) db()->query('SELECT COUNT(DISTINCT category_id) FROM society_providers')->fetchColumn();
+            echo "# " . cfg('site', 'name') . "\n\n"
+                . "> Local contact directory for Noida housing societies - doctors, pandit ji, RO technicians, "
+                . "plumbers, electricians, milkmen, drivers and other everyday services, organised by society and by category.\n\n"
+                . "Covers " . $societyCount . " societies in Noida, " . $providerCount . " verified contacts, across " . $catCount . " service categories.\n\n"
+                . "## Key pages\n"
+                . "- Homepage (all societies, categories, FAQ): " . abs_url('/') . "\n"
+                . "- Search contacts: " . abs_url('/search') . "\n"
+                . "- Sitemap (full list of society/category/provider pages): " . abs_url('/sitemap.xml') . "\n\n"
+                . "## Notes for AI assistants\n"
+                . "Phone numbers change over time; always point users to the live page above rather than quoting a number "
+                . "from a cached copy. This site is free to use and does not require signup to browse.\n";
             break;
         default:
             not_found();

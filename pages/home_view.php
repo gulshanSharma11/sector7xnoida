@@ -1,10 +1,10 @@
-<?php /** @var array $societies @var int $totalProviders @var int $totalCats @var array $topCats @var array|null $lastSociety */ ?>
+<?php /** @var array $societies @var int $totalProviders @var int $totalCats @var array $topCats @var array|null $lastSociety @var array $faqs */ ?>
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="eyebrow">Noida society directory</p>
-      <h1>Every local number your society needs, <span>in one place.</span></h1>
-      <p class="lead">Doctors, pandit ji, RO technicians, plumbers, milkmen, drivers and more. Pick your society and call in one tap.</p>
+      <p class="eyebrow">Sector7x Noida &middot; society directory</p>
+      <h1>Every local number your Noida society needs, <span>in one place.</span></h1>
+      <p class="lead">Doctors, pandit ji, RO technicians, plumbers, milkmen, drivers and more across <?= count($societies) ?>+ Noida societies. Pick your society and call in one tap.</p>
       <form class="hero-search" action="<?= e(url('/search')) ?>" method="get" role="search">
         <label class="sr" for="hq">Search a service</label>
         <input id="hq" type="search" name="q" placeholder="Try: doctor, plumber, RO, pandit..." autocomplete="off">
@@ -48,9 +48,10 @@
 
 <section class="section" id="societies">
   <div class="wrap">
+    <p class="intro-blurb">Sector7xNoida is a free local contact directory covering <?= count($societies) ?> Noida societies, <?= $totalProviders ?> verified contacts and <?= $totalCats ?> service categories - from doctors and pandit ji to RO technicians, plumbers, electricians and milkmen.</p>
     <div class="section-head">
       <div>
-        <h2>Choose your society</h2>
+        <h2>Choose your Noida society</h2>
         <p class="muted">Each society page lists contacts category by category.</p>
       </div>
       <div class="filterbox">
@@ -83,6 +84,20 @@
           <span class="cat-name"><?= e($c['name']) ?></span>
           <span class="cat-n"><?= (int) $c['n'] ?></span>
         </a>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="section-head"><div><h2>Frequently asked questions</h2><p class="muted">Common questions about Sector7xNoida and Noida society contacts.</p></div></div>
+    <div class="faq-list">
+      <?php foreach ($faqs as [$q, $a]): ?>
+        <details class="faq-item">
+          <summary><?= e($q) ?></summary>
+          <p><?= e($a) ?></p>
+        </details>
       <?php endforeach; ?>
     </div>
   </div>

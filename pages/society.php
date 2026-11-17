@@ -37,19 +37,42 @@ foreach ($rows as $r) $groups[(int) $r['category_id']][] = $r;
 ksort($groups);
 
 $total = count($rows);
+$catNames = [];
+foreach (array_keys($groups) as $cid) if (isset($cats[$cid])) $catNames[] = $cats[$cid]['name'];
+$sampleCatNames = array_slice($catNames, 0, 4);
+
 $title = $society['name'] . ' Noida - Local Contacts: Doctors, Pandit, RO, Plumber & More | ' . cfg('site', 'name');
 $desc  = 'Phone numbers of ' . $total . ' local services for ' . $society['name'] . ', Noida: doctors, pandit ji, RO technician, plumber, milkman, driver and more, in ' . count($groups) . ' categories.';
+
+$faqs = [
+    [
+        'What contacts are available in ' . $society['name'] . '?',
+        $society['name'] . ' in Noida has ' . $total . ' verified contacts across ' . count($groups) . ' categories on Sector7xNoida, including ' . ($sampleCatNames ? implode(', ', $sampleCatNames) : 'doctors, pandit ji, RO technicians and plumbers') . '.',
+    ],
+    [
+        'How do I contact a service provider in ' . $society['name'] . '?',
+        'Open any contact card on this page and tap the Call or WhatsApp button to reach them directly. ' . (can_see_contact() ? '' : 'You may need to login with your mobile number first to view the number. '),
+    ],
+    [
+        'Is this directory specific to ' . $society['name'] . ', Noida?',
+        'Yes. This page lists only the services and contacts available for residents of ' . $society['name'] . ' in Noida. Sector7xNoida has separate pages like this for each society it covers.',
+    ],
+];
 
 render('society_view', [
     'title' => $title, 'desc' => $desc,
     'society' => $society, 'groups' => $groups, 'cats' => $cats, 'phones' => $phones, 'ratings' => $ratings, 'total' => $total,
-    'jsonld' => [[
-        '@context' => 'https://schema.org',
-        '@type'    => 'BreadcrumbList',
-        'itemListElement' => [
-            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => abs_url('/')],
-            ['@type' => 'ListItem', 'position' => 2, 'name' => $society['name'], 'item' => abs_url('/society/' . $society['slug'])],
+    'faqs' => $faqs,
+    'jsonld' => [
+        [
+            '@context' => 'https://schema.org',
+            '@type'    => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => abs_url('/')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => $society['name'], 'item' => abs_url('/society/' . $society['slug'])],
+            ],
         ],
-    ]],
+        faq_jsonld($faqs),
+    ],
     'canonical' => abs_url('/society/' . $society['slug']),
 ]);

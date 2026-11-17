@@ -1,4 +1,4 @@
-<?php /** @var array $society $groups $cats $phones $ratings @var int $total */ ?>
+<?php /** @var array $society $groups $cats $phones $ratings @var int $total @var array $faqs */ ?>
 <section class="page-head">
   <div class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="<?= e(url('/')) ?>">Home</a><span>/</span><a href="<?= e(url('/#societies')) ?>">Societies</a><span>/</span><span aria-current="page"><?= e($society['name']) ?></span></nav>
@@ -39,4 +39,16 @@
     </div>
     <?= render_ad_rail() ?>
   </div>
+
+  <section class="section" id="faq" style="padding-top:8px">
+    <h2>FAQs about <?= e($society['name']) ?></h2>
+    <div class="faq-list">
+      <?php foreach ($faqs as [$q, $a]): ?>
+        <details class="faq-item">
+          <summary><?= e($q) ?></summary>
+          <p><?= e($a) ?></p>
+        </details>
+      <?php endforeach; ?>
+    </div>
+  </section>
 </div>

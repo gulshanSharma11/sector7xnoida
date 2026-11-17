@@ -90,6 +90,23 @@ function plural(int $n, string $one, string $many): string
     return $n . ' ' . ($n === 1 ? $one : $many);
 }
 
+/**
+ * FAQPage structured data (SEO/AEO/GEO) from a simple [[question, answer], ...] list.
+ * Plain-text answers only (no HTML) - that's what Google/AI answer engines expect to lift.
+ */
+function faq_jsonld(array $qas): array
+{
+    return [
+        '@context' => 'https://schema.org',
+        '@type'    => 'FAQPage',
+        'mainEntity' => array_map(static fn(array $qa) => [
+            '@type' => 'Question',
+            'name'  => $qa[0],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]],
+        ], $qas),
+    ];
+}
+
 function csrf_token(): string
 {
     if (empty($_SESSION['csrf'])) {
