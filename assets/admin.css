@@ -12,6 +12,7 @@
 .admin-sidebar-foot { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.18); }
 .admin-sidebar-foot a { color: #f6e2e2; font-size: .88rem; text-decoration: none; padding: 0 6px; }
 .admin-sidebar-foot a:hover { color: #fff; }
+.nav-badge { display: inline-block; background: #fff; color: var(--primary); font-size: .72rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; margin-left: 6px; }
 .admin-sidebar-foot .btn-ghost { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.3); }
 .admin-sidebar-foot .btn-ghost:hover { background: rgba(255,255,255,.18); }
 

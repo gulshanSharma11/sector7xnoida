@@ -20,6 +20,10 @@
       <div><label for="address">Address</label><input id="address" name="address" type="text" value="<?= e($provider['address']) ?>"></div>
       <div><label for="website">Website</label><input id="website" name="website" type="text" value="<?= e($provider['website']) ?>" placeholder="https://..."></div>
     </div>
+    <div class="row">
+      <div><label for="email">Email</label><input id="email" name="email" type="email" value="<?= e((string) ($provider['email'] ?? '')) ?>" placeholder="name@example.com"></div>
+      <div></div>
+    </div>
     <div><label for="description">About / services (shown on this provider's own page)</label>
       <textarea id="description" name="description" rows="4" placeholder="Describe what they offer, timings, speciality etc. - shown when someone taps this contact's name."><?= e((string) ($provider['description'] ?? '')) ?></textarea>
     </div>

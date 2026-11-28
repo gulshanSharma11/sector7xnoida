@@ -57,6 +57,9 @@ try {
         case $path === '/logout':
             require __DIR__ . '/pages/logout.php';
             break;
+        case $path === '/report':
+            require __DIR__ . '/pages/report.php';
+            break;
         case $path === '/switch-society':
             forget_society();
             redirect(url('/') . '#societies');
@@ -85,6 +88,9 @@ try {
             break;
         case $path === '/admin/reviews':
             require __DIR__ . '/pages/admin_reviews.php';
+            break;
+        case $path === '/admin/reports':
+            require __DIR__ . '/pages/admin_reports.php';
             break;
         case $path === '/admin/ads':
             require __DIR__ . '/pages/admin_ads.php';

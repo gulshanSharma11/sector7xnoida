@@ -42,6 +42,9 @@ $show = can_see_contact();
         <?php if ($provider['website'] !== ''): $href = preg_match('~^https?://~i', $provider['website']) ? $provider['website'] : 'https://' . $provider['website']; ?>
           <a class="pweb" target="_blank" rel="noopener nofollow" href="<?= e($href) ?>">Visit website &rarr;</a>
         <?php endif; ?>
+        <?php if (!empty($provider['email'])): ?>
+          <a class="pweb" href="mailto:<?= e($provider['email']) ?>"><?= e($provider['email']) ?></a>
+        <?php endif; ?>
       </section>
 
       <?php if ($provider['description']): ?>

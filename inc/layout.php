@@ -68,11 +68,7 @@ $here = strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
       <div>
         <h5>Something wrong?</h5>
         <?php $wa = preg_replace('/\D/', '', (string) cfg('site', 'contact_whatsapp', '')); ?>
-        <?php if ($wa): ?>
-          <p>Wrong number or want to add a service? <a href="https://wa.me/<?= e($wa) ?>?text=<?= rawurlencode('Hi, I want to update the Sector7xNoida directory.') ?>" target="_blank" rel="noopener">Message us on WhatsApp</a>.</p>
-        <?php else: ?>
-          <p>Found a wrong number or want to add a service? Please let us know.</p>
-        <?php endif; ?>
+        <p>Found a wrong number or want to add a service? <a href="<?= e(url('/report')) ?>">Let us know here</a><?php if ($wa): ?>, or <a href="https://wa.me/<?= e($wa) ?>?text=<?= rawurlencode('Hi, I want to update the Sector7xNoida directory.') ?>" target="_blank" rel="noopener">message us on WhatsApp</a><?php endif; ?>.</p>
       </div>
     </div>
     <p class="disclaimer">Contact details are shared for convenience and may change. Please verify before hiring. <?= e($site) ?> is not affiliated with the listed service providers.</p>

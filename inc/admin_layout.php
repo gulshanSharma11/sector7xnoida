@@ -10,6 +10,8 @@ if (is_super_admin()) {
 }
 $navItems[] = ['providers', admin_url('providers'), 'Providers'];
 $navItems[] = ['reviews',   admin_url('reviews'),   'Reviews &amp; ratings'];
+$reportsNewCount = (int) db()->query("SELECT COUNT(*) FROM reports WHERE status = 'new'")->fetchColumn();
+$navItems[] = ['reports', admin_url('reports'), 'Reports' . ($reportsNewCount ? ' <span class="nav-badge">' . $reportsNewCount . '</span>' : '')];
 if (is_super_admin()) {
     $navItems[] = ['ads',    admin_url('ads'),    'Advertisements'];
     $navItems[] = ['admins', admin_url('admins'), 'Admin accounts'];

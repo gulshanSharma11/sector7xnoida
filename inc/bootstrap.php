@@ -385,7 +385,7 @@ function provider_card(array $p, array $phones, ?array $rating = null): string
     $show = can_see_contact();
     $isNew = (int) $p['priority'] === 1;
     $search = mb_strtolower($p['name'] . ' ' . $p['specialization'] . ' ' . $p['address']);
-    $h  = '<article class="pcard" data-search="' . e($search) . '">';
+    $h  = '<article class="pcard" data-search="' . e($search) . '" data-spec="' . e(mb_strtolower(trim($p['specialization']))) . '">';
     $h .= '<div class="pcard-top"><h4><a class="pcard-title-link" href="' . e(provider_url($p)) . '">' . e($p['name']) . '</a></h4>';
     if ($isNew) $h .= '<span class="badge badge-new">New</span>';
     $h .= '</div>';

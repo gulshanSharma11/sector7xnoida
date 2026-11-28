@@ -35,12 +35,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $spec = trim((string) ($_POST['specialization'] ?? ''));
             $description = trim((string) ($_POST['description'] ?? ''));
             $website = trim((string) ($_POST['website'] ?? ''));
+            $email = trim((string) ($_POST['email'] ?? ''));
             $isNew = !empty($_POST['is_new']);
             if ($name === '') {
                 $error = 'Name is required.';
             } else {
-                db()->prepare('UPDATE providers SET name=?, address=?, specialization=?, description=?, website=?, priority=? WHERE id=?')
-                    ->execute([$name, $address, $spec, $description !== '' ? $description : null, $website, $isNew ? 1 : 5, $id]);
+                db()->prepare('UPDATE providers SET name=?, address=?, specialization=?, description=?, website=?, email=?, priority=? WHERE id=?')
+                    ->execute([$name, $address, $spec, $description !== '' ? $description : null, $website, $email, $isNew ? 1 : 5, $id]);
                 redirect(admin_url('providers/' . $id) . '?saved=1');
             }
         } elseif ($action === 'upload_image') {

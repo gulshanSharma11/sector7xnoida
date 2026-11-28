@@ -1,7 +1,7 @@
 -- Sector7xNoida schema. Run this FIRST in phpMyAdmin (select your database > Import / SQL), then data.sql
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS=0;
-DROP TABLE IF EXISTS reviews, society_providers, provider_phones, provider_images, providers, societies, categories, users, login_log;
+DROP TABLE IF EXISTS reviews, society_providers, provider_phones, provider_images, reports, providers, societies, categories, users, login_log;
 SET FOREIGN_KEY_CHECKS=1;
 
 CREATE TABLE categories (
@@ -31,6 +31,7 @@ CREATE TABLE providers (
   specialization VARCHAR(255) NOT NULL DEFAULT '',
   description TEXT NULL,
   website VARCHAR(500) NOT NULL DEFAULT '',
+  email VARCHAR(255) NOT NULL DEFAULT '',
   priority TINYINT UNSIGNED NOT NULL DEFAULT 5,
   KEY idx_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -43,6 +44,22 @@ CREATE TABLE provider_images (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_provider (provider_id),
   CONSTRAINT fk_image_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE reports (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  type ENUM('wrong_number','add_listing','other') NOT NULL DEFAULT 'other',
+  name VARCHAR(150) NOT NULL DEFAULT '',
+  phone VARCHAR(25) NOT NULL DEFAULT '',
+  email VARCHAR(255) NOT NULL DEFAULT '',
+  society_id INT UNSIGNED NULL,
+  provider_id INT UNSIGNED NULL,
+  message TEXT NOT NULL,
+  status ENUM('new','resolved') NOT NULL DEFAULT 'new',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_status (status),
+  CONSTRAINT fk_report_society FOREIGN KEY (society_id) REFERENCES societies(id) ON DELETE SET NULL,
+  CONSTRAINT fk_report_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE provider_phones (

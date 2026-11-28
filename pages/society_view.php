@@ -38,6 +38,31 @@
       <label class="sr" for="pfilter">Search in <?= e($contactCat['name']) ?></label>
       <input id="pfilter" class="search-in" type="search" placeholder="Search name, speciality or area..." autocomplete="off" data-provider-filter>
     </div>
+    <?php
+      // Specialization chips: only worth showing when there are several distinct,
+      // non-empty specializations among this category's contacts (e.g. Doctors ->
+      // General Physician / Ortho / Gyno / ...). Counts come from the already-loaded
+      // $list, so no extra query is needed.
+      $specCounts = [];
+      foreach ($list as $p) {
+          $s = trim($p['specialization']);
+          if ($s === '') continue;
+          $key = mb_strtolower($s);
+          if (!isset($specCounts[$key])) $specCounts[$key] = ['label' => $s, 'n' => 0];
+          $specCounts[$key]['n']++;
+      }
+      uasort($specCounts, fn($a, $b) => $b['n'] <=> $a['n']);
+    ?>
+    <?php if (count($specCounts) > 1): ?>
+    <div class="chips-wrap">
+      <div class="chips" role="group" aria-label="Filter by specialization" data-spec-chips>
+        <button type="button" class="chip is-on" data-spec-val="">All <small>(<?= count($list) ?>)</small></button>
+        <?php foreach ($specCounts as $key => $sc): ?>
+          <button type="button" class="chip" data-spec-val="<?= e($key) ?>"><?= e($sc['label']) ?> <small>(<?= $sc['n'] ?>)</small></button>
+        <?php endforeach; ?>
+      </div>
+    </div>
+    <?php endif; ?>
     <?php endif; ?>
   </div>
 </section>

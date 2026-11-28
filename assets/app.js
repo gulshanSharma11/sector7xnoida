@@ -22,20 +22,38 @@
   // a full server round-trip - so no other category's contacts are ever in the DOM).
   var filter = document.querySelector('[data-provider-filter]');
   var pcards = Array.prototype.slice.call(document.querySelectorAll('.pgrid .pcard'));
-  if (filter && pcards.length) {
+  var specChips = document.querySelector('[data-spec-chips]');
+  if ((filter || specChips) && pcards.length) {
     var pempty = document.getElementById('pempty');
-    filter.addEventListener('input', function () {
-      var q = filter.value.trim().toLowerCase();
+    var activeSpec = '';
+
+    function applyFilters() {
+      var q = filter ? filter.value.trim().toLowerCase() : '';
       var words = q ? q.split(/\s+/) : [];
       var shown = 0;
       pcards.forEach(function (card) {
         var hay = card.getAttribute('data-search') || '';
-        var ok = words.every(function (w) { return hay.indexOf(w) !== -1; });
+        var specOk = !activeSpec || (card.getAttribute('data-spec') || '') === activeSpec;
+        var textOk = words.every(function (w) { return hay.indexOf(w) !== -1; });
+        var ok = specOk && textOk;
         card.hidden = !ok;
         if (ok) shown++;
       });
       if (pempty) pempty.hidden = shown !== 0;
-    });
+    }
+
+    if (filter) filter.addEventListener('input', applyFilters);
+
+    if (specChips) {
+      var chipButtons = Array.prototype.slice.call(specChips.querySelectorAll('.chip'));
+      specChips.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.chip');
+        if (!btn) return;
+        chipButtons.forEach(function (b) { b.classList.toggle('is-on', b === btn); });
+        activeSpec = btn.getAttribute('data-spec-val') || '';
+        applyFilters();
+      });
+    }
   }
 
   // Login: only digits in mobile / otp
