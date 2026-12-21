@@ -28,7 +28,7 @@ $catCounts = db()->prepare(
      JOIN society_providers sp ON sp.category_id = c2.id
      WHERE sp.society_id = ? AND c.parent_id IS NULL
      GROUP BY c.id, c.name, c.slug, c.icon
-     ORDER BY c.id'
+     ORDER BY c.name'
 );
 $catCounts->execute([$society['id']]);
 $catCounts = $catCounts->fetchAll();
@@ -51,7 +51,7 @@ if ($activeCat) {
          FROM categories c JOIN society_providers sp ON sp.category_id = c.id
          WHERE sp.society_id = ? AND c.parent_id = ?
          GROUP BY c.id, c.name, c.slug, c.icon
-         ORDER BY c.id'
+         ORDER BY c.name'
     );
     $subq->execute([$society['id'], $activeCat['id']]);
     $subCounts = $subq->fetchAll();
